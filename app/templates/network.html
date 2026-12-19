@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Network / TLS / Wi-Fi{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">Network, TLS, Wi-Fi, SSH &amp; IPsec Settings</h1>
+<p class="muted" style="margin:0 0 18px;">Live policy audit across all 6 configuration files in <span class="mono">configs/</span> plus the active hardened <span class="mono">ssl.SSLContext</span> builder.</p>
+
+<div class="card" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <h2 style="font-size:16px;font-weight:600;margin:0;">Active Python SSLContext (app/crypto/tls_transport.py)</h2>
+    <span class="badge badge-current">{{ tls_ctx.maximum_version }} / Fallback {{ tls_ctx.minimum_version }}</span>
+  </div>
+  <div class="grid-3" style="margin-bottom:12px;">
+    <div class="card-alt"><div class="muted" style="font-size:11px;">OpenSSL Runtime</div><div class="mono">{{ tls_ctx.openssl_version }}</div></div>
+    <div class="card-alt"><div class="muted" style="font-size:11px;">Legacy Protocols Disabled</div><div style="color:#6ee7b7;font-weight:700;">{{ 'YES (SSLv2/3, TLS1.0/1.1)' if tls_ctx.legacy_protocols_disabled else 'NO' }}</div></div>
+    <div class="card-alt"><div class="muted" style="font-size:11px;">TLS Compression Disabled</div><div style="color:#6ee7b7;font-weight:700;">{{ 'YES (OP_NO_COMPRESSION)' if tls_ctx.compression_disabled else 'NO' }}</div></div>
+  </div>
+  <div class="muted" style="font-size:12px;margin-bottom:6px;">Enabled TLS 1.3 &amp; TLS 1.2 AEAD Fallback Suites:</div>
+  <pre class="code-box">{{ tls_ctx.tls13_cipher_suites | join(', ') }}
+Fallback (TLS 1.2 ECDHE AEAD only): {{ tls_ctx.configured_ciphers_spec }}</pre>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">Parsed Policy Findings (All 6 Config Files)</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>Config File</th><th>Category</th><th>Item</th><th>Status</th><th>Detail</th></tr>
+    </thead>
+    <tbody>
+      {% for f in net_audit.findings %}
+        <tr>
+          <td class="mono muted">{{ f.source }}</td>
+          <td>{{ f.category }}</td>
+          <td class="mono" style="color:#fff;">{{ f.item }}</td>
+          <td><span class="badge badge-{{ f.classification }}">{{ f.classification }}</span></td>
+          <td class="muted">{{ f.detail }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="font-size:14px;font-weight:600;margin:0 0 8px;">configs/nginx_legacy.conf</h3>
+    <pre class="code-box">{{ net_audit.raw_configs['nginx_legacy.conf'] }}</pre>
+  </div>
+  <div class="card">
+    <h3 style="font-size:14px;font-weight:600;margin:0 0 8px;">configs/ssh_ipsec_legacy.conf</h3>
+    <pre class="code-box">{{ net_audit.raw_configs['ssh_ipsec_legacy.conf'] }}</pre>
+  </div>
+</div>
+{% endblock %}

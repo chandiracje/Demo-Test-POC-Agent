@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+  <div>
+    <h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">Security Posture Overview</h1>
+    <p class="muted" style="margin:0;">Cryptographic inventory across broken legacy, quantum-vulnerable classical, and NIST FIPS 203/204/205 PQC layers.</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a class="btn btn-primary" href="/lab">Open PQC Lab</a>
+    <a class="btn btn-danger" href="/keys">Inspect Blast-Radius Traps</a>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:18px;">
+  <div class="card">
+    <div class="muted" style="font-size:12px;">Broken / Legacy Symmetric</div>
+    <div style="font-size:28px;font-weight:700;color:#fca5a5;margin:4px 0;">{{ overview.counts.legacy_symmetric_ciphers }}</div>
+    <div class="muted" style="font-size:12px;">DES, 3DES, RC4, RC2, Blowfish, CAST5, IDEA, SEED, ECB/CFB/OFB</div>
+  </div>
+  <div class="card">
+    <div class="muted" style="font-size:12px;">Legacy Hashes &amp; Weak Asym</div>
+    <div style="font-size:28px;font-weight:700;color:#fcd34d;margin:4px 0;">{{ overview.counts.legacy_hashes_kdfs + overview.counts.legacy_asymmetric }}</div>
+    <div class="muted" style="font-size:12px;">MD4, MD5, SHA-1, RIPEMD-160, RSA/DSA/DH-1024</div>
+  </div>
+  <div class="card">
+    <div class="muted" style="font-size:12px;">Current Quantum-Vulnerable</div>
+    <div style="font-size:28px;font-weight:700;color:#d8b4fe;margin:4px 0;">{{ overview.counts.current_asymmetric_quantum_vulnerable }}</div>
+    <div class="muted" style="font-size:12px;">RSA-2048/3072, ECDSA P-256/384, X25519, ECDH, Ed25519, DH-2048</div>
+  </div>
+  <div class="card">
+    <div class="muted" style="font-size:12px;">PQC FIPS &amp; Hybrid Schemes</div>
+    <div style="font-size:28px;font-weight:700;color:#67e8f9;margin:4px 0;">{{ overview.counts.pqc_fips_schemes + overview.counts.hybrid_wrappers }}</div>
+    <div class="muted" style="font-size:12px;">ML-KEM (203), ML-DSA (204), SLH-DSA (205), Hybrids</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Intentional Migration Blast-Radius Traps</h2>
+      <span class="badge badge-critical">Active Traps</span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Table.Column</th><th>Constraint</th><th>Why It Breaks on PQC</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono">legacy_keys.public_key</td>
+          <td class="mono">VARCHAR({{ overview.trap_limits.legacy_public_key_varchar }})</td>
+          <td>ML-KEM-768 pubkey is 1,184 B; ML-DSA-65 is 1,952 B</td>
+        </tr>
+        <tr>
+          <td class="mono">legacy_signatures.signature</td>
+          <td class="mono">VARCHAR({{ overview.trap_limits.legacy_signature_varchar }})</td>
+          <td>ML-DSA-65 sig is 3,309 B; SLH-DSA-128s is 7,856 B</td>
+        </tr>
+        <tr>
+          <td class="mono">legacy_sessions.session_token</td>
+          <td class="mono">VARCHAR({{ overview.trap_limits.legacy_session_token_varchar }})</td>
+          <td>Compact JWT stub expects short Ed25519/ECDSA signatures</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;font-size:12px;" class="muted">
+      Expanded dual-verification rows stored: <strong style="color:#67e8f9;">{{ overview.counts.expanded_dual_signatures }}</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Network / Config Audit Summary</h2>
+      <a href="/network" style="font-size:12px;color:#67e8f9;text-decoration:none;">View all 6 configs →</a>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      {% for cls, count in overview.counts.network_findings.items() %}
+        <div class="card-alt" style="min-width:120px;">
+          <span class="badge badge-{{ cls }}">{{ cls }}</span>
+          <div style="font-size:20px;font-weight:700;margin-top:6px;">{{ count }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="muted" style="font-size:12px;">
+      Parsed from <span class="mono">tls_legacy.json</span>, <span class="mono">nginx_legacy.conf</span>, <span class="mono">wifi_legacy.yaml</span>, <span class="mono">ssh_ipsec_legacy.conf</span>, <span class="mono">tls_current.json</span>, and <span class="mono">pqc_ready.json</span>.
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <h2 style="font-size:16px;font-weight:600;margin:0;">Recent Audit Events</h2>
+    <a href="/audit" style="font-size:12px;color:#a5b4fc;text-decoration:none;">Full log ({{ overview.counts.audit_events }}) →</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Time</th><th>Category</th><th>Severity</th><th>Algorithm</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+      {% for row in recent_audit %}
+        <tr>
+          <td class="mono muted" style="white-space:nowrap;">{{ row.created_at }}</td>
+          <td>{{ row.category }}</td>
+          <td><span class="badge badge-{{ row.severity }}">{{ row.severity }}</span></td>
+          <td class="mono">{{ row.algorithm or "-" }}</td>
+          <td>{{ row.details }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

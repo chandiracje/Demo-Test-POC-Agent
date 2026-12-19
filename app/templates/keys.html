@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Key Management &amp; Blast-Radius Traps{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">Key Management &amp; Migration Blast-Radius Traps</h1>
+<p class="muted" style="margin:0 0 18px;">Test classical asymmetric keys alongside the intentional tight SQLite columns (<span class="mono">VARCHAR({{ limits.public_key }})</span> / <span class="mono">VARCHAR({{ limits.signature }})</span> / <span class="mono">VARCHAR({{ limits.session_token }})</span>) and expanded dual-verification migration.</p>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Signature &amp; JWT Trap Lab</h2>
+      <span class="badge badge-critical">128-Char Limit Trap</span>
+    </div>
+    <label class="muted" style="font-size:12px;">Signature Algorithm</label>
+    <select id="trap-sig-algo" class="select" style="margin:4px 0 10px;">
+      <option value="ML-DSA-65">ML-DSA-65 (3,309 B — FAILS legacy trap)</option>
+      <option value="SLH-DSA-SHA2-128s">SLH-DSA-SHA2-128s (7,856 B — FAILS legacy trap)</option>
+      <option value="ML-DSA-44">ML-DSA-44 (2,420 B — FAILS legacy trap)</option>
+      <option value="Ed25519">Ed25519 (64 B — PASSES legacy trap)</option>
+    </select>
+    <label class="muted" style="font-size:12px;">Label</label>
+    <input id="trap-sig-label" class="input" style="margin:4px 0 10px;" value="wire-approval-7741" />
+    <label class="muted" style="font-size:12px;">Message</label>
+    <input id="trap-sig-msg" class="input" style="margin:4px 0 12px;" value="Authorize wire transfer #7741 for $250,000" />
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-danger" onclick="runTrapSignature('legacy')">Try Legacy 128-Char Column</button>
+      <button class="btn btn-ghost" onclick="runTrapSignature('jwt')">Test Legacy JWT Stub</button>
+      <button class="btn btn-success" onclick="runTrapSignature('migrated')">Store via Dual-Verify Expanded</button>
+    </div>
+    <pre id="trap-sig-out" class="code-box" style="margin-top:12px;">Choose an algorithm and compare legacy rejection vs expanded dual verification.</pre>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Public Key Trap Lab</h2>
+      <span class="badge badge-critical">128-Char Limit Trap</span>
+    </div>
+    <label class="muted" style="font-size:12px;">Public Key Algorithm</label>
+    <select id="trap-key-algo" class="select" style="margin:4px 0 10px;">
+      <option value="ML-KEM-768">ML-KEM-768 (1,184 B — FAILS)</option>
+      <option value="ML-KEM-1024">ML-KEM-1024 (1,568 B — FAILS)</option>
+      <option value="ML-DSA-65">ML-DSA-65 (1,952 B — FAILS)</option>
+      <option value="Ed25519">Ed25519 (32 B — PASSES)</option>
+    </select>
+    <label class="muted" style="font-size:12px;">Key Name</label>
+    <input id="trap-key-name" class="input" style="margin:4px 0 12px;" value="gateway-key-01" />
+    <button class="btn btn-danger" onclick="runTrapKey()">Insert into legacy_keys.public_key</button>
+    <pre id="trap-key-out" class="code-box" style="margin-top:12px;">Click to test inserting a key into VARCHAR({{ limits.public_key }}).</pre>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">Legacy Asymmetric Demo (Weak)</h2>
+    <select id="leg-asym-algo" class="select" style="margin-bottom:8px;">
+      <option value="RSA-1024">RSA-1024 (PKCS1v15 + SHA-1)</option>
+      <option value="DSA-1024">DSA-1024 (SHA-1)</option>
+      <option value="DH-1024">DH-1024 (RFC 2409 Group 2)</option>
+    </select>
+    <input id="leg-asym-msg" class="input" style="margin-bottom:10px;" value="Legacy certificate test payload" />
+    <button class="btn btn-danger" onclick="runAsymDemo('legacy')">Run Weak Asymmetric Demo</button>
+    <pre id="leg-asym-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">Current Asymmetric Demo (Quantum-Vulnerable)</h2>
+    <select id="cur-asym-algo" class="select" style="margin-bottom:8px;">
+      <option value="RSA-2048">RSA-2048 (OAEP + PSS/PKCS1v15)</option>
+      <option value="RSA-3072">RSA-3072 (OAEP + PSS/PKCS1v15)</option>
+      <option value="ECDSA-P256">ECDSA (SECP256R1 / P-256)</option>
+      <option value="ECDSA-P384">ECDSA (SECP384R1 / P-384)</option>
+      <option value="X25519">ECDH (X25519)</option>
+      <option value="ECDH-P256">ECDH (SECP256R1 / P-256)</option>
+      <option value="Ed25519">Ed25519</option>
+      <option value="DH-2048">DH-2048 (RFC 3526 Group 14)</option>
+    </select>
+    <input id="cur-asym-msg" class="input" style="margin-bottom:10px;" value="Current classical ledger signature" />
+    <button class="btn btn-primary" onclick="runAsymDemo('current')">Run Current Asymmetric Demo</button>
+    <pre id="cur-asym-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">legacy_signatures (VARCHAR(128))</h2>
+    <table class="data-table">
+      <thead><tr><th>Label</th><th>Algorithm</th><th>Len</th></tr></thead>
+      <tbody>
+        {% for s in legacy_sigs %}
+          <tr><td>{{ s.label }}</td><td class="mono">{{ s.algorithm }}</td><td class="mono">{{ s.signature | length }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">dual_signatures_expanded (Migrated)</h2>
+    <table class="data-table">
+      <thead><tr><th>Label</th><th>Pair</th><th>Total Bytes</th><th>Verified</th></tr></thead>
+      <tbody>
+        {% for e in expanded_sigs %}
+          <tr>
+            <td>{{ e.label }}</td>
+            <td class="mono">{{ e.classical_alg }} + {{ e.pqc_alg }}</td>
+            <td class="mono">{{ e.total_bytes }} B</td>
+            <td><span class="badge badge-current">{{ 'OK' if e.verified else 'FAIL' }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">No dual-verified signatures stored yet. Click "Store via Dual-Verify Expanded" above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

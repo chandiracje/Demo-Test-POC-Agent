@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Crypto Lab / Benchmark{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">PQC Crypto Lab &amp; Benchmark</h1>
+<p class="muted" style="margin:0 0 18px;">End-to-end NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), and hybrid transition wrappers via <span class="mono">pqcrypto</span>.</p>
+
+<div class="grid-3" style="margin-bottom:18px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="font-size:15px;font-weight:600;margin:0;">FIPS 203 — ML-KEM</h2>
+      <span class="badge badge-pqc_fips">KEM</span>
+    </div>
+    <select id="pqc-kem-algo" class="select" style="margin-bottom:10px;">
+      {% for k in kem_names %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" onclick="runPqcKem()">Run Keygen + Encaps/Decaps</button>
+    <pre id="pqc-kem-out" class="code-box" style="margin-top:12px;">Click to test ML-KEM.</pre>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="font-size:15px;font-weight:600;margin:0;">FIPS 204 / 205 — Signatures</h2>
+      <span class="badge badge-pqc_fips">Sign/Verify</span>
+    </div>
+    <select id="pqc-sig-algo" class="select" style="margin-bottom:8px;">
+      {% for s in sig_names %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+    <input id="pqc-sig-msg" class="input" style="margin-bottom:10px;" value="VaultLab post-quantum attestation" />
+    <button class="btn btn-primary" onclick="runPqcSign()">Run Keygen + Sign + Verify</button>
+    <pre id="pqc-sig-out" class="code-box" style="margin-top:12px;">Click to test ML-DSA or SLH-DSA.</pre>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="font-size:15px;font-weight:600;margin:0;">Hybrid Transition Wrappers</h2>
+      <span class="badge badge-pqc_hybrid">Hybrid</span>
+    </div>
+    <p class="muted" style="font-size:12px;margin:0 0 10px;">Test <span class="mono">X25519 + ML-KEM-768</span> (HKDF-SHA256) and dual-verified <span class="mono">ECDSA-P256 + ML-DSA-65</span>.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-success" onclick="runHybridDemo('kem')">Hybrid KEM</button>
+      <button class="btn btn-success" onclick="runHybridDemo('sign')">Dual Signature</button>
+    </div>
+    <pre id="hybrid-out" class="code-box" style="margin-top:12px;">Click to run a hybrid transition sample.</pre>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Live Performance &amp; Artifact Size Benchmark</h2>
+      <div class="muted" style="font-size:12px;">Compares keygen + encaps/sign + decaps/verify latency and ciphertext/signature byte overhead.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <label class="muted" style="display:flex;align-items:center;gap:6px;font-size:12px;">
+        <input id="bench-slow" type="checkbox" /> Include slower SLH-DSA-*-s variants
+      </label>
+      <button id="bench-btn" class="btn btn-primary" onclick="runBenchmark()">Run Live Benchmark</button>
+    </div>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Algorithm</th><th>Standard</th><th>Kind / Level</th><th>Public Key</th><th>CT / Sig Bytes</th><th>Relative Size</th><th>Total Time</th></tr>
+    </thead>
+    <tbody id="bench-tbody">
+      <tr><td colspan="7" class="muted">Click "Run Live Benchmark" to measure live timings on this machine.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">FIPS 203 / 204 / 205 Byte-Size Reference Catalog (from pqcrypto)</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>Algorithm</th><th>Standard</th><th>Kind</th><th>Level</th><th>Public Key</th><th>Secret Key</th><th>CT / Signature</th></tr>
+    </thead>
+    <tbody>
+      {% for item in catalog %}
+        <tr>
+          <td class="mono" style="font-weight:600;color:#fff;">{{ item.algorithm }}</td>
+          <td><span class="badge badge-pqc_fips">{{ item.standard }}</span></td>
+          <td>{{ item.kind }}{% if item.profile %} <span class="muted">({{ item.profile }})</span>{% endif %}</td>
+          <td class="mono">L{{ item.nist_level }}</td>
+          <td class="mono">{{ "{:,}".format(item.public_key_bytes) }} B</td>
+          <td class="mono">{{ "{:,}".format(item.secret_key_bytes) }} B</td>
+          <td class="mono">{{ "{:,}".format(item.artifact_bytes) }} B ({{ item.artifact_label }})</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{
+  "profile": "vaultlab-legacy-tls-policy",
+  "environment": "testbed-only-insecure",
+  "description": "Intentionally insecure legacy TLS profile for PQC/CBOM scanner detection. Do not use in production.",
+  "ssl_context_constant": "ssl.PROTOCOL_SSLv23",
+  "enabled_protocols": [
+    "SSL 2.0",
+    "SSL 3.0",
+    "TLS 1.0",
+    "TLS 1.1"
+  ],
+  "openssl_protocol_tokens": [
+    "SSLv2",
+    "SSLv3",
+    "TLSv1",
+    "TLSv1_1"
+  ],
+  "cipher_suites": [
+    "TLS_RSA_WITH_AES_128_CBC_SHA",
+    "RC4-MD5",
+    "DES-CBC3-SHA",
+    "EXP-RC4-MD5",
+    "AES128-SHA"
+  ],
+  "minimum_dh_bits": 1024,
+  "minimum_rsa_bits": 1024,
+  "compression_enabled": true,
+  "renegotiation_insecure": true
+}

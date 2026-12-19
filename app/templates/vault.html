@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Data Vault{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">Data Vault — Symmetric, Hashing &amp; KDF Playground</h1>
+<p class="muted" style="margin:0 0 18px;">Run live encrypt/decrypt roundtrips and password KDF/hash comparisons across deprecated legacy and current standard primitives.</p>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Legacy Symmetric Cipher Demo</h2>
+      <span class="badge badge-broken">Broken / Deprecated</span>
+    </div>
+    <label class="muted" style="font-size:12px;">Algorithm</label>
+    <select id="leg-sym-algo" class="select" style="margin:4px 0 10px;">
+      {% for c in legacy_ciphers %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+    <label class="muted" style="font-size:12px;">Plaintext</label>
+    <input id="leg-sym-text" class="input" style="margin:4px 0 10px;" value="ACCT-8841-9920-SECRET-TRANSFER" />
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:12px;" class="muted">
+      <input id="leg-sym-save" type="checkbox" /> Save result to SQLite Vault
+    </label>
+    <button class="btn btn-danger" onclick="runVaultSymmetric('legacy')">Run Legacy Encrypt/Decrypt</button>
+    <pre id="leg-sym-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:16px;font-weight:600;margin:0;">Current Symmetric Cipher Demo</h2>
+      <span class="badge badge-current">Standard Today</span>
+    </div>
+    <label class="muted" style="font-size:12px;">Algorithm</label>
+    <select id="cur-sym-algo" class="select" style="margin:4px 0 10px;">
+      {% for c in current_ciphers %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+    <label class="muted" style="font-size:12px;">Plaintext</label>
+    <input id="cur-sym-text" class="input" style="margin:4px 0 10px;" value="ACCT-8841-9920-PROTECTED-AES" />
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:12px;" class="muted">
+      <input id="cur-sym-save" type="checkbox" /> Save result to SQLite Vault
+    </label>
+    <button class="btn btn-success" onclick="runVaultSymmetric('current')">Run Current Encrypt/Decrypt</button>
+    <pre id="cur-sym-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">Legacy Hashes &amp; Weak KDFs</h2>
+    <select id="leg-hash-algo" class="select" style="margin-bottom:10px;">
+      {% for h in legacy_hashes %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+    </select>
+    <input id="leg-hash-text" class="input" style="margin-bottom:10px;" value="VaultLabDemoPassword!2026" />
+    <button class="btn btn-danger" onclick="runVaultHash('legacy')">Compute Legacy Digest / KDF</button>
+    <pre id="leg-hash-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 10px;">Current Hashes &amp; Password KDFs</h2>
+    <select id="cur-hash-algo" class="select" style="margin-bottom:10px;">
+      {% for h in current_hashes %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+    </select>
+    <input id="cur-hash-text" class="input" style="margin-bottom:10px;" value="VaultLabDemoPassword!2026" />
+    <button class="btn btn-success" onclick="runVaultHash('current')">Compute Current Digest / KDF</button>
+    <pre id="cur-hash-out" class="code-box" style="margin-top:12px;">Output appears here.</pre>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">Stored Vault Records (SQLite)</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>Title</th><th>Algorithm</th><th>Status</th><th>Ciphertext Preview</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for item in vault_items %}
+        <tr>
+          <td>{{ item.title }}</td>
+          <td class="mono">{{ item.algorithm }}</td>
+          <td><span class="badge badge-{{ item.classification }}">{{ item.classification }}</span></td>
+          <td class="mono muted">{{ item.ciphertext_b64[:36] }}...</td>
+          <td class="muted">{{ item.notes }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

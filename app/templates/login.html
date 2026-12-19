@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Login &amp; Auth Lab{% endblock %}
+{% block content %}
+<h1 style="font-size:24px;font-weight:700;margin:0 0 4px;">Login &amp; Authentication Lab</h1>
+<p class="muted" style="margin:0 0 18px;">Compare demo accounts stored with unsalted MD5, low-iteration PBKDF2-HMAC-SHA1, PBKDF2-HMAC-SHA256, and Argon2id. Demo password for all accounts: <span class="mono" style="color:#fff;">VaultLab123!</span></p>
+
+<div class="grid-2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">Sign In (Interactive Auth Demo)</h2>
+    <div style="margin-bottom:10px;">
+      <label class="muted" style="display:block;margin-bottom:4px;font-size:12px;">Demo Account</label>
+      <select id="login-user" class="select">
+        {% for u in users %}
+          <option value="{{ u.username }}">{{ u.username }} — {{ u.hash_scheme }} ({{ u.classification }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label class="muted" style="display:block;margin-bottom:4px;font-size:12px;">Password</label>
+      <input id="login-pass" class="input" type="password" value="VaultLab123!" />
+    </div>
+    <button class="btn btn-primary" onclick="runLoginDemo()">Authenticate &amp; Issue Session Token</button>
+    <div style="margin-top:14px;">
+      <pre id="login-out" class="code-box">Select an account and click Authenticate to compare KDF + session token output.</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">Weak PRNG Token Generator Trap</h2>
+    <p class="muted" style="font-size:13px;">Calls <span class="mono">random.randint()</span> (Mersenne Twister) instead of <span class="mono">secrets.token_urlsafe()</span>. Legacy accounts intentionally receive predictable tokens.</p>
+    <button class="btn btn-danger" onclick="runWeakTokenDemo()">Generate Weak random.randint Token</button>
+    <div style="margin-top:14px;">
+      <pre id="weak-token-out" class="code-box">Click to generate a predictable demo token.</pre>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="font-size:16px;font-weight:600;margin:0 0 12px;">Seeded Demo Accounts</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>Username</th><th>Role</th><th>Password KDF</th><th>Classification</th><th>Session Token Strategy</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td class="mono" style="color:#fff;">{{ u.username }}</td>
+          <td>{{ u.role }}</td>
+          <td class="mono">{{ u.hash_scheme }}</td>
+          <td><span class="badge badge-{{ u.classification }}">{{ u.classification }}</span></td>
+          <td class="mono muted">{% if u.classification in ('broken', 'deprecated') %}random.randint (weak){% else %}Ed25519 legacy JWT (&le;256 chars){% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

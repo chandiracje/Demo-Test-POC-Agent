@@ -1,0 +1,51 @@
+# TESTBED ONLY — Intentionally insecure wireless profiles for CBOM/scanner testing.
+# All keys below are synthetic dummy stubs.
+environment: vaultlab-testbed
+profiles:
+  - name: VaultLab-Warehouse-WEP64
+    ssid: "VL-Legacy-WEP64"
+    security_protocol: WEP
+    cipher: WEP-40
+    key_length_bits: 64
+    key_stub: "0x1A2B3C4D5E"
+    status: broken
+    notes: "64-bit WEP (40-bit key + 24-bit IV) — trivially recoverable."
+
+  - name: VaultLab-Legacy-WEP128
+    ssid: "VL-Legacy-WEP128"
+    security_protocol: WEP
+    cipher: WEP-104
+    key_length_bits: 128
+    key_stub: "0x0123456789ABCDEF0123456789"
+    status: broken
+    notes: "128-bit WEP (104-bit key + 24-bit IV) — deprecated and broken."
+
+  - name: VaultLab-OldOffice-WPA
+    ssid: "VL-Legacy-WPA-TKIP"
+    security_protocol: WPA
+    key_mgmt: WPA-PSK
+    pairwise_cipher: TKIP
+    group_cipher: TKIP
+    passphrase_stub: "TestbedOnlyLegacyPass1"
+    status: broken
+    notes: "Original WPA with TKIP — vulnerable to Beck-Tews and Ohigashi-Morii."
+
+  - name: VaultLab-Branch-WPA2-TKIP
+    ssid: "VL-Branch-WPA2-TKIP"
+    security_protocol: WPA2-TKIP
+    key_mgmt: WPA-PSK
+    pairwise_cipher: TKIP
+    group_cipher: TKIP
+    passphrase_stub: "TestbedOnlyBranchPass2"
+    status: deprecated
+    notes: "WPA2 with TKIP compatibility mode — must migrate to CCMP/AES or SAE."
+
+  - name: VaultLab-Corp-Modern-WPA3
+    ssid: "VL-Corp-WPA3-SAE"
+    security_protocol: WPA3-SAE
+    key_mgmt: SAE
+    pairwise_cipher: GCMP-256
+    group_cipher: GCMP-256
+    pmf: required
+    status: current
+    notes: "Modern WPA3-SAE baseline profile with Protected Management Frames."
